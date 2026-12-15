@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#050b16" />
+    <meta
+      name="description"
+      content="Christmas Tree — a first-person winter tale inside a giant snowglobe. Look up at the oldest fir, shake its snowy boughs and wake the six lost embers. A real-time 3D world built with Three.js."
+    />
+    <title>Christmas Tree — A Winter Tale in Glass</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23081224'/%3E%3Cg stroke='%23f0c98e' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M32 10v44M13 21l38 22M51 21L13 43'/%3E%3Cpath d='M32 18l-6-5M32 18l6-5M32 46l-6 5M32 46l6 5'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='5' fill='%23f7e3bd'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body data-phase="boot">
+    <div id="app">
+      <canvas id="scene" aria-label="First-person view inside a giant snowglobe"></canvas>
+      <canvas id="lens-fx" class="lens-fx" aria-hidden="true"></canvas>
+      <div id="letterbox" aria-hidden="true"><span class="bar top"></span><span class="bar bottom"></span></div>
+
+      <!-- ───────────────────────── TOOLS ───────────────────────── -->
+      <div id="top-tools" class="top-tools" role="toolbar" aria-label="View, tour and sound">
+        <button id="cinematic-btn" class="icon-btn" type="button" aria-label="Cinematic view (C)" title="Cinematic view (C)">
+          <svg class="icon-cine" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2.4 12s3.6-6.4 9.6-6.4S21.6 12 21.6 12s-3.6 6.4-9.6 6.4S2.4 12 2.4 12Z" />
+            <circle cx="12" cy="12" r="2.7" />
+          </svg>
+          <svg class="icon-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 5 4 10l5 5" />
+            <path d="M4 10h9.5a5.5 5.5 0 0 1 0 11H10" />
+          </svg>
+        </button>
+        <button id="tour-btn" class="icon-btn" type="button" aria-label="Globe tour (T)" title="Globe tour (T)">
+          <svg class="icon-tour" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M10.2 8.5v7l5.5-3.5-5.5-3.5Z" fill="currentColor" stroke="none" />
+          </svg>
+          <svg class="icon-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 5 4 10l5 5" />
+            <path d="M4 10h9.5a5.5 5.5 0 0 1 0 11H10" />
+          </svg>
+        </button>
+        <button id="sound-btn" class="icon-btn" type="button" aria-label="Mute sound" aria-pressed="true" title="Sound (M)">
+          <svg class="icon-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9.6v4.8h3.2L12 18.6V5.4L7.2 9.6H4Z" />
+            <path d="M15.4 9.2a3.8 3.8 0 0 1 0 5.6M17.9 6.8a7.3 7.3 0 0 1 0 10.4" />
+          </svg>
+          <svg class="icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 9.6v4.8h3.2L12 18.6V5.4L7.2 9.6H4Z" />
+            <path d="m16 9.5 5 5M21 9.5l-5 5" />
+          </svg>
+        </button>
+        <button id="help-btn" class="icon-btn" type="button" aria-label="Open field guide (H)" title="Field guide (H)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2 1-1.2 1.9" />
+            <circle cx="12" cy="16.8" r="0.7" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- ────────────────────────── HUD ────────────────────────── -->
+      <section id="hud" class="hud" aria-label="Game interface">
+        <div class="ember-tracker" title="Lost embers" role="status" aria-live="polite">
+          <div id="ember-pips" class="ember-pips"></div>
+          <span class="ember-count"><b id="ember-count">0</b><i>/</i>6</span>
+        </div>
+
+        <div id="prompt" class="prompt" role="status">
+          <kbd id="prompt-key">F</kbd>
+          <span id="prompt-text">Hold to shake the old fir</span>
+        </div>
+
+        <div id="controls-hint" class="controls-hint" aria-hidden="true">
+          <span class="hint-desktop">
+            <kbd>Drag</kbd> look around <i>·</i> <kbd>W A S D</kbd> move <i>·</i> <kbd>Space</kbd> jump <i>·</i> <kbd>F</kbd> shake the fir <i>·</i> <kbd>C</kbd> cinematic <i>·</i> <kbd>T</kbd> tour
+          </span>
+          <span class="hint-touch">Drag to look up <i>·</i> pad to move <i>·</i> Jump <i>·</i> Push</span>
+        </div>
+
+        <div id="touch-ui" class="touch-ui" aria-hidden="true">
+          <div id="joystick" class="joystick" aria-label="Movement joystick">
+            <span class="joystick-ring"></span>
+            <span id="joystick-knob" class="joystick-knob"></span>
+          </div>
+          <div class="touch-actions">
+            <button id="touch-push" class="touch-action push" type="button">
+              <span>Push</span>
+            </button>
+            <button id="touch-jump" class="touch-action jump" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 19V6M6 11.5L12 5.5l6 6" />
+              </svg>
+              <span>Jump</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ────────────────────── SNOW LEVEL METER ───────────────── -->
+      <div id="snow-meter" class="snow-meter" role="progressbar" aria-label="Snow in the air" title="Snow in the air — settles over 15 seconds" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <svg class="snow-meter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 3.2v17.6M4.4 7.6l15.2 8.8M19.6 7.6 4.4 16.4" />
+          <path d="M12 6.3 9.7 4.2M12 6.3l2.3-2.1M12 17.7l-2.3 2.1M12 17.7l2.3 2.1" opacity=".7" />
+        </svg>
+        <span class="snow-meter-label">Snow</span>
+        <span class="snow-meter-track"><span id="snow-meter-fill" class="snow-meter-fill"></span></span>
+      </div>
+
+      <!-- ────────────────────── CINEMATIC CHIP ─────────────────── -->
+      <div id="cinematic-chip" class="cinematic-chip">
+        <span class="live-dot"></span>
+        <span>Cinematic view</span>
+        <span class="sep"></span>
+        <span class="chip-desktop"><kbd>F</kbd> shake fir <kbd>Space</kbd> shiver <kbd>C</kbd> back</span>
+        <span class="chip-touch">Tap the globe to shake the fir</span>
+      </div>
+
+      <div id="tour-chip" class="cinematic-chip tour-chip">
+        <span class="live-dot"></span>
+        <span>Globe tour</span>
+        <span class="sep"></span>
+        <span class="chip-desktop"><kbd>F</kbd> shake fir <kbd>Space</kbd> shiver <kbd>T</kbd> end</span>
+        <span class="chip-touch">Tap the globe to shake</span>
+      </div>
+
+      <!-- ────────────────────────── BANNER ─────────────────────── -->
+      <div id="banner" class="banner" role="status" aria-live="polite">
+        <span class="banner-rule"></span>
+        <div id="banner-overline" class="banner-overline"></div>
+        <h2 id="banner-title" class="banner-title"></h2>
+        <p id="banner-sub" class="banner-sub"></p>
+        <span class="banner-rule"></span>
+      </div>
+
+      <!-- ──────────────────────── COMPLETION ────────────────────── -->
+      <div id="completion" class="modal completion" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="completion-title">
+        <div class="modal-card completion-card">
+          <div class="completion-star" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round">
+              <circle cx="32" cy="32" r="29" opacity=".35" />
+              <path d="M32 8l5.8 17.6L56 26l-14.5 10.8L47 54 32 43.4 17 54l5.5-17.2L8 26l18.2-.4L32 8Z" />
+              <circle cx="32" cy="32" r="3.2" fill="currentColor" stroke="none" />
+            </svg>
+          </div>
+          <div class="overline">The heartwood wakes</div>
+          <h2 id="completion-title">Every ember has found its way home.</h2>
+          <p>
+            For the first time in a hundred winters, the old fir glows with all the light it remembers. The snow settles,
+            the stars keep turning, and the Glasswood is yours to wander.
+          </p>
+          <div class="completion-meta">
+            <span><b>6</b> / 6 embers returned</span>
+            <i></i>
+            <span>The oldest fir is awake</span>
+          </div>
+          <div class="modal-actions">
+            <button id="continue-btn" class="btn btn-primary" type="button">
+              <span>Keep wandering</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 12h15M13 6l6 6-6 6" />
+              </svg>
+            </button>
+            <button id="completion-cinematic" class="btn btn-ghost" type="button">View the snowglobe</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ────────────────────────── HELP ────────────────────────── -->
+      <div id="help" class="modal help" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="help-title">
+        <div class="modal-card help-card">
+          <div class="help-head">
+            <div>
+              <div class="overline">Field guide</div>
+              <h2 id="help-title">How to wander the Glasswood</h2>
+            </div>
+            <button id="help-close" class="icon-btn modal-close" type="button" aria-label="Close field guide">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
+          <p class="help-intro">
+            You are small. The fir is not. Six embers are sleeping in the snow — here is what you need to know.
+          </p>
+          <div class="help-grid">
+            <div class="help-row">
+              <div class="help-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span class="or">or</span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></div>
+              <div class="help-copy"><b>Walk the Glasswood</b><span>Hold <kbd>Shift</kbd> to hurry, or use the left pad on a touch screen.</span></div>
+            </div>
+            <div class="help-row">
+              <div class="help-keys"><kbd>Drag</kbd></div>
+              <div class="help-copy"><b>Look up at the giant</b><span>Drag to look around — right up into the dark boughs and the slow galaxy above.</span></div>
+            </div>
+            <div class="help-row">
+              <div class="help-keys"><kbd>Walk</kbd></div>
+              <div class="help-copy"><b>Climb the snow bank</b><span>Walk out to the edge of the globe; the drifts climb the glass. Climb them for a keener view.</span></div>
+            </div>
+            <div class="help-row">
+              <div class="help-keys"><kbd class="wide">Space</kbd></div>
+              <div class="help-copy"><b>Jump &amp; shiver the globe</b><span>Every leap rocks the whole snowglobe for two seconds and flings snow through the entire glass. The Snow meter refills, then settles over 15 seconds.</span></div>
+            </div>
+            <div class="help-row">
+              <div class="help-keys"><kbd>F</kbd><span class="or">hold</span></div>
+              <div class="help-copy"><b>Shake the old fir</b><span>Hold <kbd>F</kbd> near the trunk, or walk into it once. The top swings and jiggles like jelly while the base stays planted — snow, light and baubles fly.</span></div>
+            </div>
+            <div class="help-row">
+              <div class="help-keys"><kbd>C</kbd><span class="or">·</span><kbd>T</kbd><span class="or">·</span><kbd>M</kbd><span class="or">·</span><kbd>H</kbd></div>
+              <div class="help-copy"><b>Step outside</b><span><kbd>C</kbd> takes the cinematic orbit; <kbd>T</kbd> begins the looping Globe tour. In either view, <kbd>F</kbd> or a tap shakes the fir and <kbd>Space</kbd> shivers the globe. <kbd>M</kbd> mutes; <kbd>H</kbd> opens this guide.</span></div>
+            </div>
+          </div>
+          <p class="help-note">
+            The warm light is the globe's own garland; inside, the night is blue. The oldest fir keeps a round shadow at
+            the centre of the snowfield. Embers hum softly when you come close. When the snow has settled, jump or shake
+            the fir to wake the storm again.
+          </p>
+          <div class="modal-actions">
+            <button id="help-ok" class="btn btn-primary" type="button"><span>Back to the snow</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ────────────────────────── LOADER ──────────────────────── -->
+      <div id="loader" class="loader" role="status" aria-live="polite">
+        <div class="loader-inner">
+          <svg class="loader-flake" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" aria-hidden="true">
+            <circle cx="32" cy="32" r="27" opacity=".35" />
+            <g class="flake-arms">
+              <path d="M32 6v52M9.5 19l45 26M54.5 19l-45 26" />
+              <path d="M32 14l-6-5M32 14l6-5M32 50l-6 5M32 50l6 5" />
+              <path d="M17 22l-2-8M17 22l-8-1M47 42l2 8M47 42l8 1M47 22l2-8M47 22l8-1M17 42l-2 8M17 42l-8 1" opacity=".8" />
+            </g>
+            <circle cx="32" cy="32" r="4.2" fill="currentColor" stroke="none" />
+          </svg>
+          <div class="loader-eyebrow">A winter tale in glass</div>
+          <div class="loader-title">Christmas Tree</div>
+          <div class="loader-sub" id="loader-status">Brewing midnight…</div>
+          <div class="loader-track"><div class="loader-fill" id="loader-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="fatal" class="fatal" role="alert">
+        <div class="modal-card fatal-card">
+          <div class="overline">The glass is clouded</div>
+          <h2>Christmas Tree could not open.</h2>
+          <p id="fatal-text">Something went wrong while building the snowglobe. Please reload in a modern browser.</p>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

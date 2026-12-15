@@ -1,0 +1,22 @@
+{
+  "name": "christmas-tree-snowglobe",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Christmas Tree — a cinematic 3D snowglobe game built with Three.js",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5173",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5173",
+    "start": "vite --host 127.0.0.1 --port 5173"
+  },
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.1.0",
+    "@fontsource/manrope": "^5.1.0",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.49.1",
+    "vite": "^5.4.11"
+  }
+}
